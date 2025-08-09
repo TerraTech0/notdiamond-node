@@ -123,6 +123,50 @@ export class NotDiamond {
     }
   }
 
+  private async acreate(
+  options: ModelSelectOptions,
+  runtimeArgs: Record<string, string> = {},
+) {
+  const selectedModel = await this.modelSelect(options);
+  if ('detail' in selectedModel) {
+    throw new Error(selectedModel.detail);
+  }
+  const { providers } = selectedModel;
+  const content = await callLLM(
+    providers[0],
+    options,
+    this.llmKeys,
+    runtimeArgs,
+  );
+
+  return { content, providers };
+}
+// ...existing code...
+
+private async astream(
+  options: ModelSelectOptions,
+  runtimeArgs: Record<string, string> = {},
+): Promise<{ provider: Provider; stream: AsyncIterable<string> }> {
+  const selectedModel = await this.modelSelect(options);
+  if ('detail' in selectedModel) {
+    throw new Error(selectedModel.detail);
+  }
+  const { providers } = selectedModel;
+
+  const stream = await Promise.resolve(
+    callLLMStream(
+      providers?.[0] || options.default,
+      options,
+      this.llmKeys,
+      runtimeArgs,
+    ),
+  );
+  return {
+    provider: providers?.[0] || options.default,
+    stream,
+  };
+}
+
   /**
    * Selects the best model for the given messages.
    * @param options The options for the model.
@@ -226,21 +270,6 @@ export class NotDiamond {
    * @param options The options for the model.
    * @returns A promise that resolves to the results of the model.
    */
-  private async acreate(
-    options: ModelSelectOptions,
-    runtimeArgs: Record<string, string> = {},
-  ) {
-    const selectedModel = await this.modelSelect(options);
-    const { providers } = selectedModel as ModelSelectSuccessResponse;
-    const content = await callLLM(
-      providers[0],
-      options,
-      this.llmKeys,
-      runtimeArgs,
-    );
-
-    return { content, providers };
-  }
 
   /**
    *
@@ -272,26 +301,7 @@ export class NotDiamond {
    * @param options The options for the model.
    * @returns A promise that resolves to an object containing the provider and an AsyncIterable of strings.
    */
-  private async astream(
-    options: ModelSelectOptions,
-    runtimeArgs: Record<string, string> = {},
-  ): Promise<{ provider: Provider; stream: AsyncIterable<string> }> {
-    const selectedModel = await this.modelSelect(options);
-    const { providers } = selectedModel as ModelSelectSuccessResponse;
 
-    const stream = await Promise.resolve(
-      callLLMStream(
-        providers?.[0] || options.default,
-        options,
-        this.llmKeys,
-        runtimeArgs,
-      ),
-    );
-    return {
-      provider: providers?.[0] || options.default,
-      stream,
-    };
-  }
 
   /**
    * Streams the results of the model.
